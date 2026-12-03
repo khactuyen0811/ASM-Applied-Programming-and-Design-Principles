@@ -71,6 +71,7 @@ namespace SIMS.Infrastructure.Seeding
         private readonly ITeacherRepository _teachers;
         private readonly IUserRepository _users;
         private readonly IUserFactory _userFactory;
+        private readonly ITimetableRepository _timetable;
 
         public CsvDataSeeder(
             IStudentRepository students,
@@ -78,7 +79,8 @@ namespace SIMS.Infrastructure.Seeding
             IEnrollmentRepository enrollments,
             ITeacherRepository teachers,
             IUserRepository users,
-            IUserFactory userFactory)
+            IUserFactory userFactory,
+            ITimetableRepository timetable)
         {
             _students = students ?? throw new ArgumentNullException(nameof(students));
             _courses = courses ?? throw new ArgumentNullException(nameof(courses));
@@ -86,6 +88,7 @@ namespace SIMS.Infrastructure.Seeding
             _teachers = teachers ?? throw new ArgumentNullException(nameof(teachers));
             _users = users ?? throw new ArgumentNullException(nameof(users));
             _userFactory = userFactory ?? throw new ArgumentNullException(nameof(userFactory));
+            _timetable = timetable ?? throw new ArgumentNullException(nameof(timetable));
         }
 
         public async Task SeedAsync(CancellationToken cancellationToken = default)
@@ -97,6 +100,7 @@ namespace SIMS.Infrastructure.Seeding
             await SeedStudentsAsync(cancellationToken).ConfigureAwait(false);
             await SeedUsersAsync(cancellationToken).ConfigureAwait(false);
             await SeedEnrollmentsAsync(cancellationToken).ConfigureAwait(false);
+            await SeedTimetableAsync(cancellationToken).ConfigureAwait(false);
         }
 
         private async Task SeedTeachersAsync(CancellationToken cancellationToken)
@@ -290,6 +294,57 @@ namespace SIMS.Infrastructure.Seeding
             }
 
             await AddManyAsync(_enrollments, enrollments, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task SeedTimetableAsync(CancellationToken cancellationToken)
+        {
+            if (await _timetable.CountAsync(cancellationToken).ConfigureAwait(false) > 0)
+            {
+                return;
+            }
+
+            var createdAt = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
+            var entries = new List<TimetableEntry>
+            {
+                CreateTimetableEntry("CS-302", "Advanced Database Architecture", "Monday", "10:00", "11:30", "Turing Hall 204", "Prof. Alan Turing", "Lecture", createdAt),
+                CreateTimetableEntry("MATH-301", "Linear Algebra & Matrix Theory", "Monday", "14:00", "15:30", "Euler Hall 305", "Dr. Katherine Johnson", "Lecture", createdAt),
+                CreateTimetableEntry("ENG-210", "Technical Communication & Ethics", "Tuesday", "08:00", "09:30", "Humanities Bldg 108", "Prof. Maya Lin", "Seminar", createdAt),
+                CreateTimetableEntry("CS-401", "Distributed Operating Systems", "Tuesday", "13:00", "14:30", "Science Wing B-12", "Prof. Alan Turing", "Lecture", createdAt),
+                CreateTimetableEntry("CS-302", "Advanced Database Architecture", "Wednesday", "10:00", "11:30", "Turing Hall 204", "Prof. Alan Turing", "Lecture", createdAt),
+                CreateTimetableEntry("MATH-301", "Linear Algebra & Matrix Theory", "Wednesday", "14:00", "15:30", "Euler Hall 305", "Dr. Katherine Johnson", "Lecture", createdAt),
+                CreateTimetableEntry("ENG-210", "Technical Communication & Ethics", "Thursday", "08:00", "09:30", "Humanities Bldg 108", "Prof. Maya Lin", "Seminar", createdAt),
+                CreateTimetableEntry("CS-401L", "Distributed Systems Lab", "Thursday", "13:00", "14:30", "Systems Cluster 102", "Prof. Alan Turing", "Lab", createdAt),
+                CreateTimetableEntry("CS-302L", "Database Systems Lab", "Friday", "10:00", "11:30", "Innovation Lab 3B", "Prof. Alan Turing", "Lab", createdAt),
+                CreateTimetableEntry("MATH-301", "Linear Algebra & Matrix Theory", "Friday", "14:00", "15:30", "Euler Hall 305", "Dr. Katherine Johnson", "Lecture", createdAt)
+            };
+
+            await AddManyAsync(_timetable, entries, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static TimetableEntry CreateTimetableEntry(
+            string courseCode,
+            string courseName,
+            string dayOfWeek,
+            string startTime,
+            string endTime,
+            string room,
+            string instructor,
+            string sessionType,
+            DateTime createdAt)
+        {
+            return new TimetableEntry
+            {
+                CourseCode = courseCode,
+                CourseName = courseName,
+                DayOfWeek = dayOfWeek,
+                StartTime = startTime,
+                EndTime = endTime,
+                Room = room,
+                Instructor = instructor,
+                SessionType = sessionType,
+                Term = "Fall 2026",
+                CreatedAt = createdAt
+            };
         }
 
         private static async Task AddManyAsync<T>(IRepository<T> repository, IReadOnlyList<T> items, CancellationToken cancellationToken)

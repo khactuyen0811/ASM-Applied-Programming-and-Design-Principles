@@ -54,6 +54,14 @@
                     </a>
                 </nav>
 
+                <div class="px-3 pb-2 pt-6 text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Academics</div>
+                <nav class="space-y-1" aria-label="Academic navigation">
+                    <a asp-controller="Timetable" asp-action="Index" class="sidebar-link @(isActive("timetable") ? "sidebar-link-active" : string.Empty)">
+                        <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+                        <span>Class Timetable</span>
+                    </a>
+                </nav>
+
                 <div class="px-3 pb-2 pt-6 text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Management</div>
                 <nav class="space-y-1" aria-label="Management navigation">
                     <a asp-controller="Student" asp-action="Index" class="sidebar-link @(isActive("student") ? "sidebar-link-active" : string.Empty)">
@@ -102,6 +110,10 @@
                         <span class="material-symbols-outlined text-[20px]">dashboard</span>
                         <span>Dashboard</span>
                     </a>
+                    <a asp-controller="Timetable" asp-action="Index" class="sidebar-link @(isActive("timetable") ? "sidebar-link-active" : string.Empty)">
+                        <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+                        <span>Class Timetable</span>
+                    </a>
                     <a asp-controller="Student" asp-action="Index" class="sidebar-link @(isActive("student") ? "sidebar-link-active" : string.Empty)">
                         <span class="material-symbols-outlined text-[20px]">groups</span>
                         <span>Students</span>
@@ -127,6 +139,10 @@
                     <a asp-controller="Dashboard" asp-action="Student" class="sidebar-link @(isActive("dashboard") ? "sidebar-link-active" : string.Empty)">
                         <span class="material-symbols-outlined text-[20px]">dashboard</span>
                         <span>Dashboard</span>
+                    </a>
+                    <a asp-controller="Timetable" asp-action="Index" class="sidebar-link @(isActive("timetable") ? "sidebar-link-active" : string.Empty)">
+                        <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+                        <span>Class Timetable</span>
                     </a>
                     <a asp-controller="Enrollment" asp-action="Index" class="sidebar-link @(isActive("enrollment") ? "sidebar-link-active" : string.Empty)">
                         <span class="material-symbols-outlined text-[20px]">how_to_reg</span>

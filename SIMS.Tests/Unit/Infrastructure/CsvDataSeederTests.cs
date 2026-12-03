@@ -33,7 +33,7 @@ public sealed class CsvDataSeederTests : IDisposable
         }
     }
 
-    private (CsvDataSeeder Seeder, CsvStudentRepository Students, CsvTeacherRepository Teachers, CsvCourseRepository Courses, CsvUserRepository Users, CsvEnrollmentRepository Enrollments) CreateSeeder()
+    private (CsvDataSeeder Seeder, CsvStudentRepository Students, CsvTeacherRepository Teachers, CsvCourseRepository Courses, CsvUserRepository Users, CsvEnrollmentRepository Enrollments, CsvTimetableRepository Timetable) CreateSeeder()
     {
         var options = new CsvOptions { DataDirectory = _directory };
         var students = new CsvStudentRepository(options);
@@ -41,11 +41,12 @@ public sealed class CsvDataSeederTests : IDisposable
         var courses = new CsvCourseRepository(options);
         var users = new CsvUserRepository(options);
         var enrollments = new CsvEnrollmentRepository(options);
+        var timetable = new CsvTimetableRepository(options);
         var hasher = new Pbkdf2PasswordHasher();
         var factory = new AppUserFactory(hasher);
-        var seeder = new CsvDataSeeder(students, courses, enrollments, teachers, users, factory);
+        var seeder = new CsvDataSeeder(students, courses, enrollments, teachers, users, factory, timetable);
 
-        return (seeder, students, teachers, courses, users, enrollments);
+        return (seeder, students, teachers, courses, users, enrollments, timetable);
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public sealed class CsvDataSeederTests : IDisposable
         Assert.Equal(60, await context.Courses.CountAsync());
         Assert.True(await context.Users.CountAsync() >= 9);
         Assert.True(await context.Enrollments.CountAsync() >= 20_000);
+        Assert.Equal(10, await context.Timetable.CountAsync());
 
         var admin = await context.Users.GetByUsernameAsync("trieunt");
         Assert.NotNull(admin);

@@ -16,5 +16,7 @@ namespace SIMS.Infrastructure.Options
         public const string Users = "users.csv";
 
         public const string Teachers = "teachers.csv";
+
+        public const string Timetable = "timetable.csv";
     }
 }

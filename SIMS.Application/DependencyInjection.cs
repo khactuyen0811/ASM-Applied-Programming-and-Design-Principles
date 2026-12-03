@@ -16,6 +16,7 @@ namespace SIMS.Application
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<ICsvTransferService, CsvTransferService>();
+            services.AddScoped<ITimetableService, TimetableService>();
 
             return services;
         }

@@ -1,0 +1,325 @@
+@model IReadOnlyList<TimetableEntryDto>
+@{
+    ViewData["Title"] = "Class Timetable & Schedule";
+    ViewData["Breadcrumb"] = "Class Timetable & Schedule";
+    ViewData["ActiveNav"] = "timetable";
+
+    var terms = ViewData["Terms"] as IReadOnlyList<string> ?? Array.Empty<string>();
+    var selectedTerm = ViewData["SelectedTerm"] as string ?? "Fall 2026";
+    var sessionType = ViewData["SessionType"] as string ?? "all";
+    var sessionCount = ViewData["SessionCount"] as int? ?? Model.Count;
+    var weeklyHours = ViewData["WeeklyHours"] as double? ?? 0;
+    var courseCount = ViewData["CourseCount"] as int? ?? 0;
+    var conflictCount = ViewData["ConflictCount"] as int? ?? 0;
+    var nextClass = ViewData["NextClass"] as TimetableEntryDto;
+
+    var days = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
+
+    var timeSlots = Model
+        .Select(e => e.StartTime)
+        .Where(t => !string.IsNullOrWhiteSpace(t))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(t => TimeSpan.TryParse(t, out var span) ? span : TimeSpan.MaxValue)
+        .ToList();
+
+    Func<string, string> displayTime = value =>
+        TimeSpan.TryParse(value, out var parsed)
+            ? DateTime.Today.Add(parsed).ToString("h:mm tt", CultureInfo.InvariantCulture)
+            : value;
+
+    Func<string, string> badgeClass = type => type?.ToLowerInvariant() switch
+    {
+        "lecture" => "bg-primary-container text-primary",
+        "lab" => "bg-accent-container text-accent",
+        "seminar" => "bg-success-container text-success",
+        _ => "bg-light-surface-subtle text-light-on-surface-muted dark:bg-dark-surface-subtle dark:text-dark-on-surface-muted"
+    };
+
+    Func<string, string> cardClass = type => type?.ToLowerInvariant() switch
+    {
+        "lecture" => "border-primary bg-primary-container",
+        "lab" => "border-accent bg-accent-container",
+        "seminar" => "border-success bg-success-container",
+        _ => "border-light-border bg-light-surface-subtle dark:border-dark-border dark:bg-dark-surface-subtle"
+    };
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 class="page-title">Class Timetable &amp; Schedule</h2>
+            <p class="page-subtitle">Weekly sessions loaded from the backend CSV store.</p>
+        </div>
+        <span class="badge badge-info">@selectedTerm</span>
+    </div>
+
+    <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Weekly schedule summary">
+        <div class="kpi-card">
+            <span class="text-label-md font-semibold uppercase tracking-wide text-light-on-surface-muted dark:text-dark-on-surface-muted">Weekly Hours</span>
+            <div class="mt-3 font-headline text-headline-xl font-bold text-primary tabular-nums">@weeklyHours.ToString("0.0", CultureInfo.InvariantCulture) hrs</div>
+            <div class="mt-1 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">@sessionCount sessions / week</div>
+        </div>
+        <div class="kpi-card">
+            <span class="text-label-md font-semibold uppercase tracking-wide text-light-on-surface-muted dark:text-dark-on-surface-muted">Next Class</span>
+            <div class="mt-3 font-headline text-headline-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                @(nextClass is null ? "No sessions" : $"{nextClass.CourseCode} • {displayTime(nextClass.StartTime)}")
+            </div>
+            <div class="mt-1 text-body-sm text-accent">@(nextClass?.Room ?? "Add timetable entries")</div>
+        </div>
+        <div class="kpi-card">
+            <span class="text-label-md font-semibold uppercase tracking-wide text-light-on-surface-muted dark:text-dark-on-surface-muted">Active Courses</span>
+            <div class="mt-3 font-headline text-headline-xl font-bold text-light-on-surface tabular-nums dark:text-dark-on-surface">@courseCount</div>
+            <div class="mt-1 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Distinct course codes</div>
+        </div>
+        <div class="kpi-card">
+            <span class="text-label-md font-semibold uppercase tracking-wide text-light-on-surface-muted dark:text-dark-on-surface-muted">Schedule Status</span>
+            <div class="mt-3 font-headline text-headline-sm font-bold @(conflictCount == 0 ? "text-success" : "text-error")">
+                @conflictCount @(conflictCount == 1 ? "Conflict" : "Conflicts")
+            </div>
+            <div class="mt-1 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">@(conflictCount == 0 ? "All rooms verified" : "Review overlapping sessions")</div>
+        </div>
+    </section>
+
+    <section class="card p-4">
+        <form asp-action="Index" method="get" class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <label for="term" class="text-label-md font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">Academic Term</label>
+                <select id="term" name="term" onchange="this.form.submit()" class="input w-auto py-2 text-body-sm">
+                    @if (terms.Count == 0)
+                    {
+                        <option value="@selectedTerm" selected>@selectedTerm</option>
+                    }
+                    else
+                    {
+                        foreach (var term in terms)
+                        {
+                            var termSelected = string.Equals(term, selectedTerm, StringComparison.OrdinalIgnoreCase);
+                            <option value="@term" selected="@(termSelected ? "selected" : null)">@term</option>
+                        }
+                    }
+                </select>
+
+                <label for="type" class="text-label-md font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">Session Type</label>
+                <select id="type" name="type" onchange="this.form.submit()" class="input w-auto py-2 text-body-sm">
+                    <option value="all" selected="@(sessionType == "all" ? "selected" : null)">All Session Types</option>
+                    <option value="lecture" selected="@(sessionType == "lecture" ? "selected" : null)">Lectures Only</option>
+                    <option value="lab" selected="@(sessionType == "lab" ? "selected" : null)">Labs Only</option>
+                    <option value="seminar" selected="@(sessionType == "seminar" ? "selected" : null)">Seminars Only</option>
+                </select>
+            </div>
+
+            <div class="inline-flex rounded-lg border border-light-border p-1 dark:border-dark-border" role="tablist" aria-label="Timetable view mode">
+                <button type="button" role="tab" aria-selected="true" id="tabGrid" onclick="switchTimetableView('grid')" class="btn btn-primary px-3 py-1.5 text-body-sm">Weekly Grid</button>
+                <button type="button" role="tab" aria-selected="false" id="tabList" onclick="switchTimetableView('list')" class="btn px-3 py-1.5 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Agenda List</button>
+            </div>
+        </form>
+    </section>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card p-6">
+            <partial name="Partials/_EmptyState" model="@(new EmptyStateModel { Icon = "calendar_month", Title = "No timetable entries", Message = "No sessions were found in the backend CSV for the selected term and session type.", ActionText = "Reset filters", ActionUrl = "Index", ActionController = "Timetable" })" />
+        </div>
+    }
+    else
+    {
+        <section id="viewGrid" class="card overflow-hidden">
+            <div class="card-header flex-wrap gap-3">
+                <div class="flex flex-wrap items-center gap-4 text-label-md">
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary"></span> Lecture</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-accent"></span> Laboratory</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-success"></span> Seminar / Workshop</span>
+                </div>
+                <span class="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Click any session block to inspect room and instructor details</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left">
+                    <thead>
+                        <tr class="border-b border-light-border bg-light-surface-subtle text-label-sm uppercase tracking-wide text-light-on-surface-muted dark:border-dark-border dark:bg-dark-surface-subtle dark:text-dark-on-surface-muted">
+                            <th class="w-24 px-3 py-3">Time</th>
+                            @foreach (var day in days)
+                            {
+                                <th class="px-3 py-3 text-center">@day</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+                        @foreach (var slot in timeSlots)
+                        {
+                            <tr>
+                                <td class="px-3 py-3 align-top text-body-sm tabular-nums text-light-on-surface-muted dark:text-dark-on-surface-muted">@displayTime(slot)</td>
+                                @foreach (var day in days)
+                                {
+                                    var sessions = Model
+                                        .Where(e => string.Equals(e.DayOfWeek, day, StringComparison.OrdinalIgnoreCase)
+                                            && string.Equals(e.StartTime, slot, StringComparison.OrdinalIgnoreCase))
+                                        .ToList();
+
+                                    <td class="border-l border-light-border px-2 py-2 align-top dark:border-dark-border">
+                                        @if (sessions.Count == 0)
+                                        {
+                                            <div class="h-16"></div>
+                                        }
+                                        else
+                                        {
+                                            <div class="space-y-2">
+                                                @foreach (var session in sessions)
+                                                {
+                                                    <button type="button"
+                                                            class="block w-full rounded-lg border p-3 text-left transition-colors hover:opacity-90 @cardClass(session.SessionType)"
+                                                            data-code="@session.CourseCode"
+                                                            data-title="@session.CourseName"
+                                                            data-time="@displayTime(session.StartTime) – @displayTime(session.EndTime)"
+                                                            data-room="@session.Room"
+                                                            data-instructor="@session.Instructor"
+                                                            data-type="@session.SessionType"
+                                                            onclick="selectSession(this)">
+                                                        <div class="flex items-center justify-between gap-2">
+                                                            <span class="rounded px-2 py-0.5 text-label-sm font-bold @badgeClass(session.SessionType)">@session.CourseCode</span>
+                                                            <span class="text-label-sm font-semibold">@session.SessionType</span>
+                                                        </div>
+                                                        <div class="mt-2 text-label-md font-semibold leading-snug text-light-on-surface dark:text-dark-on-surface">@session.CourseName</div>
+                                                        <div class="mt-1 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">@session.Room</div>
+                                                    </button>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="viewList" class="card hidden overflow-hidden">
+            <div class="card-header">
+                <h3 class="font-headline text-headline-sm font-bold text-light-on-surface dark:text-dark-on-surface">Chronological Weekly Agenda</h3>
+                <span class="badge badge-info">@sessionCount scheduled sessions</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table-lumina">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Time</th>
+                            <th>Course</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>Instructor</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var session in Model)
+                        {
+                            <tr>
+                                <td class="font-semibold">@session.DayOfWeek</td>
+                                <td class="tabular-nums">@displayTime(session.StartTime) – @displayTime(session.EndTime)</td>
+                                <td>
+                                    <div class="font-semibold text-primary">@session.CourseCode</div>
+                                    <div class="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">@session.CourseName</div>
+                                </td>
+                                <td><span class="rounded-full px-2 py-0.5 text-label-sm font-semibold @badgeClass(session.SessionType)">@session.SessionType</span></td>
+                                <td>@session.Room</td>
+                                <td>@session.Instructor</td>
+                                <td class="text-right">
+                                    <button type="button"
+                                            class="text-label-md font-semibold text-accent hover:underline"
+                                            data-code="@session.CourseCode"
+                                            data-title="@session.CourseName"
+                                            data-time="@displayTime(session.StartTime) – @displayTime(session.EndTime)"
+                                            data-room="@session.Room"
+                                            data-instructor="@session.Instructor"
+                                            data-type="@session.SessionType"
+                                            onclick="selectSession(this)">Details</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="card flex flex-col justify-between gap-4 p-6 lg:col-span-2">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="detailCode" class="rounded bg-primary px-2.5 py-0.5 text-label-sm font-bold text-on-primary">@(nextClass?.CourseCode ?? "—")</span>
+                            <span id="detailType" class="rounded-full bg-primary-container px-2.5 py-0.5 text-label-sm font-semibold text-primary">@(nextClass?.SessionType ?? "Session")</span>
+                        </div>
+                        <h2 id="detailTitle" class="mt-2 font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">@(nextClass?.CourseName ?? "Select a session")</h2>
+                    </div>
+                    <a asp-controller="Course" asp-action="Index" class="btn btn-secondary">
+                        <span>Open Course Catalog</span>
+                        <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-light-border pt-4 dark:border-dark-border sm:grid-cols-3">
+                    <div>
+                        <div class="text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Time Slot</div>
+                        <div id="detailTime" class="mt-1 text-body-md font-semibold tabular-nums">@(nextClass is null ? "—" : $"{displayTime(nextClass.StartTime)} – {displayTime(nextClass.EndTime)}")</div>
+                    </div>
+                    <div>
+                        <div class="text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Room &amp; Building</div>
+                        <div id="detailRoom" class="mt-1 text-body-md font-semibold">@(nextClass?.Room ?? "—")</div>
+                    </div>
+                    <div>
+                        <div class="text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Instructor</div>
+                        <div id="detailInstructor" class="mt-1 text-body-md font-semibold">@(nextClass?.Instructor ?? "—")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card space-y-3 p-6">
+                <h3 class="font-headline text-headline-sm font-bold text-light-on-surface dark:text-dark-on-surface">Schedule Notices</h3>
+                <div class="rounded-lg border border-warning bg-warning-container p-3 text-body-sm text-light-on-surface">
+                    <span class="block font-semibold text-warning">Room Update • CS-401L</span>
+                    Thursday lab moves to Systems Cluster 102 for distributed consensus benchmarking.
+                </div>
+                <div class="rounded-lg border border-light-border bg-light-surface-subtle p-3 text-body-sm text-light-on-surface-muted dark:border-dark-border dark:bg-dark-surface-subtle dark:text-dark-on-surface-muted">
+                    <span class="block font-semibold text-light-on-surface dark:text-dark-on-surface">Advisor Office Hours</span>
+                    Prof. Alan Turing is available Wednesday 03:30 PM – 05:00 PM in Turing Hall 410.
+                </div>
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function switchTimetableView(mode) {
+            var grid = document.getElementById('viewGrid');
+            var list = document.getElementById('viewList');
+            var tabGrid = document.getElementById('tabGrid');
+            var tabList = document.getElementById('tabList');
+            if (!grid || !list) { return; }
+
+            var showGrid = mode === 'grid';
+            grid.classList.toggle('hidden', !showGrid);
+            list.classList.toggle('hidden', showGrid);
+            tabGrid.setAttribute('aria-selected', showGrid ? 'true' : 'false');
+            tabList.setAttribute('aria-selected', showGrid ? 'false' : 'true');
+            tabGrid.className = showGrid
+                ? 'btn btn-primary px-3 py-1.5 text-body-sm'
+                : 'btn px-3 py-1.5 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted';
+            tabList.className = showGrid
+                ? 'btn px-3 py-1.5 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted'
+                : 'btn btn-primary px-3 py-1.5 text-body-sm';
+        }
+
+        function selectSession(source) {
+            var data = source.dataset;
+            document.getElementById('detailCode').textContent = data.code || '';
+            document.getElementById('detailTitle').textContent = data.title || '';
+            document.getElementById('detailTime').textContent = data.time || '';
+            document.getElementById('detailRoom').textContent = data.room || '';
+            document.getElementById('detailInstructor').textContent = data.instructor || '';
+            document.getElementById('detailType').textContent = data.type || '';
+        }
+    </script>
+}

@@ -31,6 +31,7 @@ namespace SIMS.Infrastructure
             services.AddSingleton<IEnrollmentRepository, CsvEnrollmentRepository>();
             services.AddSingleton<IUserRepository, CsvUserRepository>();
             services.AddSingleton<ITeacherRepository, CsvTeacherRepository>();
+            services.AddSingleton<ITimetableRepository, CsvTimetableRepository>();
 
             services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
             services.AddSingleton<IUserFactory, AppUserFactory>();
