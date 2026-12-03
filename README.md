@@ -73,8 +73,10 @@ Notes:
 - Student paging, search and filtering by program and status over the 10,000 seeded students.
 - Course and teacher management services with paging, search, validation, duplicate checks and lecturer/course relationships.
 - Enrollment with capacity and duplicate validation, plus unenroll and enrollment listing by student or course.
+- Grade entry for administrators and lecturers (0–10 scale) with lecturer ownership checks, and pending-grade reporting on the faculty dashboard.
 - CSV persistence with cached reads and atomic writes through a temporary file followed by `File.Move`.
-- Minimal MVC views for login, dashboard and a placeholder student list page; course and teacher screens and the full student management UI are not implemented yet.
+- Full MVC views for login, dashboards, students, courses, teachers, enrollments, user/role administration, profiles and CSV import/export.
+- No database server is required: all data lives in CSV files under `App_Data`.
 
 ## Accounts
 
@@ -172,4 +174,4 @@ Per-file test case counts:
 `-- README.md
 ```
 
-UI views are intentionally minimal at this stage; the backend, data layer and automated tests are complete.
+UI views cover the complete management workflow; the backend, data layer and automated tests are complete.

@@ -67,6 +67,25 @@ namespace SIMS.Application.Services
             return await _enrollments.DeleteAsync(enrollment.Id, cancellationToken);
         }
 
+        public async Task<ServiceResult> UpdateGradeAsync(int enrollmentId, double? grade, CancellationToken cancellationToken = default)
+        {
+            if (grade.HasValue && (grade.Value < 0 || grade.Value > 10))
+            {
+                return ServiceResult.Fail("Grade must be between 0 and 10.");
+            }
+
+            var enrollment = await _enrollments.GetByIdAsync(enrollmentId, cancellationToken);
+            if (enrollment is null)
+            {
+                return ServiceResult.Fail("Enrollment not found.");
+            }
+
+            enrollment.Grade = grade.HasValue ? Math.Round(grade.Value, 1) : null;
+            await _enrollments.UpdateAsync(enrollment, cancellationToken);
+
+            return ServiceResult.Ok();
+        }
+
         public async Task<IReadOnlyList<EnrollmentListItem>> GetByStudentAsync(int studentId, CancellationToken cancellationToken = default)
         {
             var enrollments = await _enrollments.GetByStudentIdAsync(studentId, cancellationToken);

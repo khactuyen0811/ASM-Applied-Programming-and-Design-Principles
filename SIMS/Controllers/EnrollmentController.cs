@@ -107,6 +107,44 @@ namespace SIMS.Controllers
             return RedirectToAction(nameof(Index), new { studentId, search });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = "StaffOnly")]
+        public async Task<IActionResult> UpdateGrade(
+            int enrollmentId,
+            int courseId,
+            double? grade,
+            int studentId,
+            string? search,
+            CancellationToken cancellationToken)
+        {
+            if (!User.IsInRole("Admin"))
+            {
+                if (!TryGetClaimId("TeacherId", out var teacherId))
+                {
+                    return Forbid();
+                }
+
+                var course = await _courseService.GetByIdAsync(courseId, cancellationToken);
+                if (course is null || course.LecturerId != teacherId)
+                {
+                    return Forbid();
+                }
+            }
+
+            var result = await _enrollmentService.UpdateGradeAsync(enrollmentId, grade, cancellationToken);
+            if (result.Succeeded)
+            {
+                TempData["Success"] = "Grade updated successfully.";
+            }
+            else
+            {
+                TempData["Error"] = string.Join(" ", result.Errors);
+            }
+
+            return RedirectToAction(nameof(Index), new { studentId, search });
+        }
+
         private int ResolveStudentId(int requestedStudentId)
         {
             if (User.IsInRole("Student"))

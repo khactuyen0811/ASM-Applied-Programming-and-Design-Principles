@@ -133,9 +133,9 @@ namespace SIMS.Models.Lumina
 
             return grade.Value switch
             {
-                >= 90 => "success",
-                >= 80 => "info",
-                >= 70 => "warning",
+                >= 8.5 => "success",
+                >= 7.0 => "info",
+                >= 5.0 => "warning",
                 _ => "error"
             };
         }

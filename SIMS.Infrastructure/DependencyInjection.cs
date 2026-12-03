@@ -1,7 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SIMS.Domain.Abstractions;
-using SIMS.Infrastructure.Data;
+using SIMS.Infrastructure.Csv;
 using SIMS.Infrastructure.Factories;
 using SIMS.Infrastructure.Options;
 using SIMS.Infrastructure.Seeding;
@@ -13,8 +12,7 @@ namespace SIMS.Infrastructure
     {
         public static IServiceCollection AddSimsInfrastructure(
             this IServiceCollection services,
-            string dataDirectory,
-            string connectionString)
+            string dataDirectory)
         {
             ArgumentNullException.ThrowIfNull(services);
 
@@ -23,23 +21,16 @@ namespace SIMS.Infrastructure
                 throw new ArgumentException("Data directory is required.", nameof(dataDirectory));
             }
 
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new ArgumentException("Connection string is required.", nameof(connectionString));
-            }
-
             var absoluteDirectory = Path.GetFullPath(dataDirectory);
             Directory.CreateDirectory(absoluteDirectory);
 
             services.AddSingleton(new CsvOptions { DataDirectory = absoluteDirectory });
 
-            services.AddDbContext<SimsDbContext>(options => options.UseSqlServer(connectionString));
-
-            services.AddScoped<IStudentRepository, EfStudentRepository>();
-            services.AddScoped<ICourseRepository, EfCourseRepository>();
-            services.AddScoped<IEnrollmentRepository, EfEnrollmentRepository>();
-            services.AddScoped<IUserRepository, EfUserRepository>();
-            services.AddScoped<ITeacherRepository, EfTeacherRepository>();
+            services.AddSingleton<IStudentRepository, CsvStudentRepository>();
+            services.AddSingleton<ICourseRepository, CsvCourseRepository>();
+            services.AddSingleton<IEnrollmentRepository, CsvEnrollmentRepository>();
+            services.AddSingleton<IUserRepository, CsvUserRepository>();
+            services.AddSingleton<ITeacherRepository, CsvTeacherRepository>();
 
             services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
             services.AddSingleton<IUserFactory, AppUserFactory>();

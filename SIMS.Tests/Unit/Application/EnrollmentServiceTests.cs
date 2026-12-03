@@ -127,4 +127,44 @@ public sealed class EnrollmentServiceTests
         Assert.True(result);
         _enrollments.Verify(r => r.DeleteAsync(9, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(10.1)]
+    public async Task UpdateGradeAsync_Fails_WhenOutOfRange(double grade)
+    {
+        var result = await CreateSut().UpdateGradeAsync(1, grade);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, e => e.Contains("between 0 and 10", StringComparison.OrdinalIgnoreCase));
+        _enrollments.Verify(r => r.UpdateAsync(It.IsAny<Enrollment>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateGradeAsync_Fails_WhenEnrollmentMissing()
+    {
+        _enrollments.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync((Enrollment?)null);
+
+        var result = await CreateSut().UpdateGradeAsync(1, 8.5);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, e => e.Contains("not found", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task UpdateGradeAsync_UpdatesGrade_WhenValid()
+    {
+        Enrollment? updated = null;
+        _enrollments.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Enrollment { Id = 1, StudentId = 1, CourseId = 2 });
+        _enrollments.Setup(r => r.UpdateAsync(It.IsAny<Enrollment>(), It.IsAny<CancellationToken>()))
+            .Callback<Enrollment, CancellationToken>((e, _) => updated = e)
+            .Returns(Task.CompletedTask);
+
+        var result = await CreateSut().UpdateGradeAsync(1, 8.47);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(updated);
+        Assert.Equal(8.5, updated!.Grade);
+    }
 }

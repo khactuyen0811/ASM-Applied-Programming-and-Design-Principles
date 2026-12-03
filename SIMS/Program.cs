@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.EntityFrameworkCore;
 using SIMS.Application;
 using SIMS.Domain.Abstractions;
 using SIMS.Infrastructure;
-using SIMS.Infrastructure.Data;
 
 namespace SIMS
 {
@@ -21,11 +19,8 @@ namespace SIMS
                 dataDirectory = Path.Combine(builder.Environment.ContentRootPath, dataDirectory);
             }
 
-            var connectionString = builder.Configuration.GetConnectionString("SimsDb")
-                ?? "Server=(localdb)\\MSSQLLocalDB;Database=SIMS;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
-
             builder.Services.AddSimsApplication();
-            builder.Services.AddSimsInfrastructure(dataDirectory, connectionString);
+            builder.Services.AddSimsInfrastructure(dataDirectory);
 
             builder.Services
                 .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -67,9 +62,6 @@ namespace SIMS
 
             using (var scope = app.Services.CreateScope())
             {
-                var database = scope.ServiceProvider.GetRequiredService<SimsDbContext>();
-                database.Database.EnsureCreated();
-
                 var seeder = scope.ServiceProvider.GetRequiredService<IDataSeeder>();
                 seeder.SeedAsync().GetAwaiter().GetResult();
             }

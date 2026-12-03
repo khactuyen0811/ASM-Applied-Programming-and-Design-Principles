@@ -14,7 +14,7 @@
     var enrolledIds = Model.Select(e => e.CourseId).ToHashSet();
     var availableCourses = courses.Where(c => !enrolledIds.Contains(c.Id)).ToList();
     var enrolledCredits = Model.Sum(e => courses.FirstOrDefault(c => c.Id == e.CourseId)?.Credits ?? 0);
-    var earnedCredits = Model.Where(e => e.Grade.HasValue && e.Grade.Value >= 50).Sum(e => courses.FirstOrDefault(c => c.Id == e.CourseId)?.Credits ?? 0);
+    var earnedCredits = Model.Where(e => e.Grade.HasValue && e.Grade.Value >= 5).Sum(e => courses.FirstOrDefault(c => c.Id == e.CourseId)?.Credits ?? 0);
 }
 
 <div class="space-y-6">
@@ -155,7 +155,24 @@
                                             </td>
                                             <td class="tabular-nums">@credits</td>
                                             <td class="text-light-on-surface dark:text-dark-on-surface">@UiFormat.FormatDate(item.EnrolledAt)</td>
-                                            <td><partial name="Partials/_StatusBadge" model="@(new BadgeModel { Text = UiFormat.FormatGrade(item.Grade), Tone = UiFormat.GradeTone(item.Grade) })" /></td>
+                                            <td>
+                                                @if (isStudent)
+                                                {
+                                                    <partial name="Partials/_StatusBadge" model="@(new BadgeModel { Text = UiFormat.FormatGrade(item.Grade), Tone = UiFormat.GradeTone(item.Grade) })" />
+                                                }
+                                                else
+                                                {
+                                                    <form asp-action="UpdateGrade" method="post" class="flex items-center gap-2">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="enrollmentId" value="@item.Id" />
+                                                        <input type="hidden" name="courseId" value="@item.CourseId" />
+                                                        <input type="hidden" name="studentId" value="@selectedStudent.Id" />
+                                                        <input type="hidden" name="search" value="@search" />
+                                                        <input type="number" name="grade" value="@(item.Grade.HasValue ? item.Grade.Value.ToString("0.0", CultureInfo.InvariantCulture) : string.Empty)" min="0" max="10" step="0.1" class="input w-24 py-1 text-body-sm" aria-label="Grade for @item.StudentName in @item.CourseCode" />
+                                                        <button type="submit" class="text-label-md font-semibold text-primary hover:underline">Save</button>
+                                                    </form>
+                                                }
+                                            </td>
                                             <td class="text-right">
                                                 <form asp-action="Unenroll" method="post" class="inline" data-confirm="Remove this course registration?">
                                                     @Html.AntiForgeryToken()

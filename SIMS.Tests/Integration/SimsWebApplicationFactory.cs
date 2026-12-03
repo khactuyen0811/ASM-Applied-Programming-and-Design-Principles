@@ -1,32 +1,23 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SIMS.Domain.Abstractions;
-using SIMS.Infrastructure.Data;
 
 namespace SIMS.Tests.Integration;
 
 public sealed class SimsWebApplicationFactory : WebApplicationFactory<SIMS.Program>
 {
     private readonly string _dataDirectory;
-    private readonly string _connectionString;
     private readonly string? _previousDataDirectory;
-    private readonly string? _previousConnectionString;
 
     public SimsWebApplicationFactory()
     {
         _dataDirectory = Path.Combine(Path.GetTempPath(), "sims-it-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataDirectory);
 
-        var databaseName = "SIMS_Test_" + Guid.NewGuid().ToString("N");
-        _connectionString = $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
-
         _previousDataDirectory = Environment.GetEnvironmentVariable("Sims__DataDirectory");
-        _previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__SimsDb");
         Environment.SetEnvironmentVariable("Sims__DataDirectory", _dataDirectory);
-        Environment.SetEnvironmentVariable("ConnectionStrings__SimsDb", _connectionString);
 
         using var scope = Services.CreateScope();
         var seeder = scope.ServiceProvider.GetRequiredService<IDataSeeder>();
@@ -42,8 +33,7 @@ public sealed class SimsWebApplicationFactory : WebApplicationFactory<SIMS.Progr
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Sims:DataDirectory"] = _dataDirectory,
-                ["ConnectionStrings:SimsDb"] = _connectionString
+                ["Sims:DataDirectory"] = _dataDirectory
             });
         });
     }
@@ -52,18 +42,7 @@ public sealed class SimsWebApplicationFactory : WebApplicationFactory<SIMS.Progr
     {
         if (disposing)
         {
-            try
-            {
-                using var scope = Services.CreateScope();
-                var database = scope.ServiceProvider.GetRequiredService<SimsDbContext>();
-                database.Database.EnsureDeleted();
-            }
-            catch (Exception)
-            {
-            }
-
             Environment.SetEnvironmentVariable("Sims__DataDirectory", _previousDataDirectory);
-            Environment.SetEnvironmentVariable("ConnectionStrings__SimsDb", _previousConnectionString);
 
             try
             {
